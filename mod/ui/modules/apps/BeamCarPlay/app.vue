@@ -63,7 +63,8 @@
         <span>ChairPlay 一键操作</span>
         <div class="bcp-inline">
           <button class="bcp-btn primary" @click="doLaunchChairPlay">启动 ChairPlay</button>
-          <button class="bcp-btn" @click="doSetupChairPlay">自动开启共享纹理/遥测</button>
+          <button class="bcp-btn" @click="doSetupChairPlay">开启共享纹理</button>
+          <button class="bcp-btn" @click="doEnableSwipe">开启滑动触控</button>
         </div>
       </div>
 
@@ -82,6 +83,14 @@
       </div>
 
       <div class="bcp-grid">
+        <label class="bcp-check">
+          <input type="checkbox" :checked="state.options.touch3d" @change="setOpt('touch3d', $event.target.checked)" />
+          <span>3D 驾驶舱鼠标直戳触控</span>
+        </label>
+        <label class="bcp-check">
+          <input type="checkbox" :checked="state.options.showTouchFrame" @change="setOpt('showTouchFrame', $event.target.checked)" />
+          <span>显示 3D 触控绿框 (校准)</span>
+        </label>
         <label class="bcp-check">
           <input type="checkbox" :checked="state.options.gpsEnabled" @change="setOpt('gpsEnabled', $event.target.checked)" />
           <span>实时同步游戏 GPS</span>
@@ -116,6 +125,24 @@
         </label>
       </div>
 
+      <!-- 3D Touch Calibration Nudger (shown when alignment wireframe is toggled on) -->
+      <div v-if="state.options.showTouchFrame" class="bcp-calib">
+        <div class="bcp-calib-title">3D 触控框微调 (5mm 步进 · 按车型自动保存)</div>
+        <div class="bcp-calib-btns">
+          <button class="bcp-btn" @click="nudge('x', 0.005)">左移</button>
+          <button class="bcp-btn" @click="nudge('x', -0.005)">右移</button>
+          <button class="bcp-btn" @click="nudge('z', 0.005)">上移</button>
+          <button class="bcp-btn" @click="nudge('z', -0.005)">下移</button>
+          <button class="bcp-btn" @click="nudge('y', -0.005)">前推</button>
+          <button class="bcp-btn" @click="nudge('y', 0.005)">后拉</button>
+          <button class="bcp-btn" @click="nudge('w', 0.006)">宽+</button>
+          <button class="bcp-btn" @click="nudge('w', -0.006)">宽-</button>
+          <button class="bcp-btn" @click="nudge('h', 0.006)">高+</button>
+          <button class="bcp-btn" @click="nudge('h', -0.006)">高-</button>
+          <button class="bcp-btn" @click="resetCalib">恢复出厂</button>
+        </div>
+      </div>
+
       <div class="bcp-foot">
         <span>GPS: {{ state.bridge.lat.toFixed(5) }}, {{ state.bridge.lon.toFixed(5) }}</span>
         <span v-if="toast" class="bcp-toast">{{ toast }}</span>
@@ -141,6 +168,8 @@ const state = reactive({
   screen: { material: "", active: false },
   options: {
     enabled: true,
+    touch3d: true,
+    showTouchFrame: false,
     reverseCamera: true,
     damageEffects: true,
     ignitionSync: true,
@@ -263,6 +292,20 @@ async function doLaunchChairPlay() {
 async function doSetupChairPlay() {
   await callLua("setupChairPlay")
   showToast("已下发开启共享纹理与遥测指令")
+}
+
+async function doEnableSwipe() {
+  await callLua("enableSwipeTouch")
+  showToast("已将 ChairPlay 设为滑动触控 (重连 CarPlay 生效)")
+}
+
+function nudge(axis, delta) {
+  callLua("nudgeTouchQuad", axis, delta)
+}
+
+function resetCalib() {
+  callLua("resetTouchQuad")
+  showToast("已恢复出厂 .dae 3D 坐标")
 }
 
 function calcNormCoords(ev) {
@@ -467,6 +510,23 @@ onBeforeUnmount(() => {
   font-size: 11px;
   padding-top: 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bcp-calib {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bcp-calib-title {
+  font-size: 11px;
+  color: #8fd3ff;
+  font-weight: 600;
+}
+.bcp-calib-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .bcp-toast { color: #30d158; font-weight: 600; }
 </style>

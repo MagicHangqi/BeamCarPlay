@@ -16,7 +16,11 @@
 ## 核心特性 / Features
 
 - **全车通用 3D 车机投屏**：自动发现并接管所有使用 `beamNavigator` 的原厂及 Mod 车辆中控屏（Vivace / Ardente `@ardente_gps_screen`、ETK 800 `@etk800_screen`、Bastion `@bastion_gps_screen`、Sunburst、Scintilla、通用吸盘 GPS `@screen_gps` 等），1:1 原分辨率直出，0ms 无缝切换「CarPlay ↔ 原车导航」。
-- **HUD 触控小工具（BeamNG Vue 3 UI App）**：经典无屏老车也能玩；支持鼠标点按、拖动、滚轮直接操控真机 CarPlay，以及一键切换 GPS 预设与物理联动开关。
+- **第一人称 3D 驾驶舱直戳中控屏（3D Cockpit Touchscreen）**：
+  - 直接从原厂 Collada `.dae` 模型提取毫米级 3D 屏幕四角坐标（内置 Vivace Ardente、Vivace、ETK 800、ETK K、Bastion、Scintilla、Van 7 套精准预设），通过物理 `refNodes` 实时映射到世界空间——即使车身颠簸、漂移或变形，点击点依然死锁在 3D 屏幕上！
+  - 第一人称视角下把鼠标移到 3D 中控屏上，屏幕玻璃表面自动亮起半透明指尖光标，支持**直接左键点击、按住拖动地图/滑屏、滚轮拨动 CarPlay 焦点**（悬停 HUD、按住 `Ctrl` 节点抓取器、或窗口失焦时自动避让，零误触）。
+  - 内置 **3D 触控绿框可视化 + 5mm 步进微调器**（按车型自动保存到 `settings/beamCarPlay_touch.json`），任何第三方 Mod 车 10 秒即可对齐；并提供一键下发 ChairPlay `display.touch=swipe` 按钮。
+- **HUD 触控小工具（BeamNG Vue 3 UI App）**：经典无屏老车也能玩；支持鼠标点按、拖动、滚轮直接操控真机 CarPlay，以及一键切换 GPS 预设、3D 触控校准与物理联动开关。
 - **方向盘 / 手柄 / 键盘原生旋钮控制**：在 BeamNG `Options › Controls` 注册 14 项原生按键（切屏、旋钮左右/确认、返回、Home、Siri、切歌、音量、地图缩放）。
 - **BeamNG 专属物理与声学沉浸联动**：
   - **3D 车厢空间音频（配合 ChairPlay Binaural 3D）**：按每台车的真实驾驶舱相机自动校准驾驶员头部原点——车内第一人称满音量清脆立体声（转头定位左右车门喇叭），切到车外追尾/自由视角或下车步行瞬间变成隔着车门玻璃的闷响与距离衰减。
@@ -90,7 +94,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy_mod.ps1
      - 推荐开启 **Minimize to the system tray (`window.tray=true`)** 让 ChairPlay 静默在托盘运行，可消除后台窗口重绘开销和偶发音频卡顿；**Playback mode** 建议选 `standard` 降低音频延迟。
 2. **进入 BeamNG.drive 开车**：
    - 刷出带中控屏的车辆（Vivace / ETK 800 / Bastion 等，或给老车装 `BeamNavigator` 吸盘导航），3D 中控屏即自动亮起真机 CarPlay！
-   - 按 `Esc › UI Apps` 添加 **`BeamCarPlay`** 小工具即可直接触控和开关特效；
+   - **第一人称直接戳屏**：切入车内驾驶视角（`driver`），直接把鼠标移到 3D 中控屏上即可看到屏幕表面浮现白色指尖圆点，左键点按 / 拖动 / 滚轮即可直接操作真机 CarPlay；如需开启丝滑拖拽滑屏，在设置里点一下 **「开启滑动触控」**（写入 `display.touch=swipe`，重连 CarPlay 后生效）；若开的是第三方 Mod 车，勾选 **「显示 3D 触控绿框 (校准)」** 用微调按钮贴齐中控屏即可自动记忆。
+   - 按 `Esc › UI Apps` 添加 **`BeamCarPlay`** 小工具即可直接触控、校准 3D 触控框和开关特效；
    - 按 `Esc › Options › Controls` 搜索 **`BeamCarPlay`** 可绑定方向盘/键盘切歌与旋钮按键。
 
 ---
@@ -109,9 +114,11 @@ powershell -ExecutionPolicy Bypass -File .\deploy_mod.ps1
    - `POST /api/settings` 只要包含一个不支持在线修改的键（例如 `car.label`），会返回 HTTP 400 并**回滚整批所有改动**。本桥接器只下发合法键 `bridge.picture` 与 `bridge.telemetry`。
 4. **3D 空间音频（Binaural 3D）头部自动校准**：
    - 不同车型的 `veh:getPosition()` 高度差异很大，写死偏移会导致驾驶员头部“穿出虚拟车顶”而在车内误触发车外闷声 EQ。`beamCarPlay.lua` 会在进入 `driver` / `occupant.*` 视角时自动标定该车真实座椅原点。
-5. **改分辨率后 iPhone 连不上**：
+5. **第一人称 3D 触控坐标精度与射线来源**：
+   - BeamNG 车辆 `veh:getPosition()` 对应 `refNode` 而非 `.dae` 原点 `(0,0,0)`，因此 `beamCarPlayVeh.lua` 会上报 `v.data.refNodes[0]` 的节点 ID 与静止坐标，`beamCarPlayTouch.lua` 据此把 `.dae` 四角变换到实时世界坐标；鼠标射线优先调用原生 `getCameraMouseRayPosDir()`，左键通过 LuaJIT `ffi.load("user32")` 读取并校验前台窗口 PID 与 `getCEFFocusMouse()`，确保零误触。
+6. **改分辨率后 iPhone 连不上**：
    - 连续快速重连或切分辨率后，iOS 无线 CarPlay 蓝牙状态机容易卡在半连接态——把 iPhone 蓝牙关 3 秒再开即可恢复。
-6. **打包发布**：运行 `.\pack_release.ps1` 会自动生成 `release\beamcarplay.zip`（丢进 `mods/` 即用）与 `release\BeamCarPlay-Bridge-win64.zip`。
+7. **打包发布**：运行 `.\pack_release.ps1` 会自动生成 `release\beamcarplay.zip`（丢进 `mods/` 即用）与 `release\BeamCarPlay-Bridge-win64.zip`。
 
 ---
 
@@ -129,6 +136,7 @@ BeamCarPlay/
 │   └── build.ps1             # Windows 内置 csc.exe 一键编译脚本
 ├── mod/                      # BeamNG.drive 通用 Mod（零覆盖原版文件）
 │   ├── scripts/beamCarPlay/modScript.lua
+│   ├── lua/common/beamCarPlayTouch.lua # 第一人称 3D 中控触控射线引擎 & .dae 预设库
 │   ├── lua/ge/extensions/beamCarPlay.lua
 │   ├── lua/ge/extensions/core/input/actions/beamCarPlay.json
 │   ├── lua/vehicle/extensions/beamCarPlayVeh.lua

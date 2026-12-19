@@ -28,8 +28,8 @@ local discoveredSent = false
 -- Self-contained zero-network DOM overlay injected into any vehicle navigation WebView.
 local OVERLAY_BOOTSTRAP_JS = [[
 (function(){
-  if (window.__bcpOverlayV2) return;
-  window.__bcpOverlayV2 = true;
+  if (window.__bcpOverlayV3) return;
+  window.__bcpOverlayV3 = true;
 
   var oldRoot = document.getElementById('bcpRoot');
   if (oldRoot && oldRoot.parentNode) oldRoot.parentNode.removeChild(oldRoot);
@@ -63,7 +63,10 @@ local OVERLAY_BOOTSTRAP_JS = [[
     '#bcpDead.show{opacity:1;}' +
     '#bcpDead .sos{background:#ff3b30;color:#fff;font-weight:800;font-size:14px;padding:4px 12px;border-radius:99px;margin-bottom:8px;}' +
     '#bcpDead .tt{font-size:20px;font-weight:700;color:#ff6961;}' +
-    '#bcpDead .sb{margin-top:4px;font-size:12px;color:#aab7cc;}';
+    '#bcpDead .sb{margin-top:4px;font-size:12px;color:#aab7cc;}' +
+    '#bcpCur{position:absolute;width:24px;height:24px;margin-left:-12px;margin-top:-12px;border-radius:50%;border:2px solid rgba(255,255,255,0.92);background:rgba(255,255,255,0.24);box-shadow:0 0 10px rgba(0,0,0,0.65);z-index:40;pointer-events:none;opacity:0;transform:scale(1);transition:opacity .08s,transform .06s,background .06s;}' +
+    '#bcpCur.vis{opacity:1;}' +
+    '#bcpCur.down{background:rgba(10,132,255,0.65);border-color:#fff;transform:scale(0.78);box-shadow:0 0 14px rgba(10,132,255,0.9);}';
   document.head.appendChild(style);
 
   var root = document.createElement('div');
@@ -90,7 +93,8 @@ local OVERLAY_BOOTSTRAP_JS = [[
       '</g><circle cx="670" cy="155" r="8" fill="rgba(255,255,255,0.62)"/>' +
     '</svg>' +
     '<div id="bcpDead"><div class="sos">CRASH DETECTED</div><div class="tt">NO SIGNAL · 车机断电</div><div class="sb">按 R 复原车辆后自动重启</div></div>' +
-    '<div id="bcpPwr"></div>';
+    '<div id="bcpPwr"></div>' +
+    '<div id="bcpCur"></div>';
   document.body.appendChild(root);
 
   var cv = document.getElementById('bcpCanvas');
@@ -104,6 +108,7 @@ local OVERLAY_BOOTSTRAP_JS = [[
   var revR = document.getElementById('bcpRevR');
   var crackEl = document.getElementById('bcpCrack');
   var deadEl = document.getElementById('bcpDead');
+  var curEl = document.getElementById('bcpCur');
 
   var frameImg = new Image();
   var busy = false;
@@ -149,6 +154,14 @@ local OVERLAY_BOOTSTRAP_JS = [[
     setVisible: function(vis) {
       if (vis) root.classList.add('active');
       else root.classList.remove('active');
+    },
+    setCursor: function(u, v, vis, down) {
+      if (!curEl) return;
+      if (!vis) { curEl.classList.remove('vis'); curEl.classList.remove('down'); return; }
+      curEl.style.left = (Math.max(0, Math.min(1, Number(u) || 0)) * 100).toFixed(2) + '%';
+      curEl.style.top = (Math.max(0, Math.min(1, Number(v) || 0)) * 100).toFixed(2) + '%';
+      curEl.classList.add('vis');
+      if (down) curEl.classList.add('down'); else curEl.classList.remove('down');
     },
     updateVehicle: function(v) {
       if (!v) return;
@@ -236,16 +249,36 @@ local function discoverScreen(hintMaterial)
   return screenInfo
 end
 
+local function collectRefNodesInfo()
+  if not v or not v.data or not v.data.refNodes or not v.data.nodes then return nil end
+  local rn = v.data.refNodes[0]
+  if not rn or rn.ref == nil or rn.left == nil or rn.back == nil then return nil end
+  local nRef = v.data.nodes[rn.ref]
+  local nLeft = v.data.nodes[rn.left]
+  local nBack = v.data.nodes[rn.back]
+  if not nRef or not nLeft or not nBack or not nRef.pos or not nLeft.pos or not nBack.pos then return nil end
+  return {
+    refId = rn.ref,
+    leftId = rn.left,
+    backId = rn.back,
+    refPos = { nRef.pos.x, nRef.pos.y, nRef.pos.z },
+    leftPos = { nLeft.pos.x, nLeft.pos.y, nLeft.pos.z },
+    backPos = { nBack.pos.x, nBack.pos.y, nBack.pos.z }
+  }
+end
+
 local function notifyGeScreen()
   if not screenInfo then return end
+  local refInfo = collectRefNodesInfo()
   obj:queueGameEngineLua(string.format(
-    "if extensions.beamCarPlay then extensions.beamCarPlay.onVehicleScreenDiscovered(%d, %q, %q, %d, %d, %s) end",
+    "if extensions.beamCarPlay then extensions.beamCarPlay.onVehicleScreenDiscovered(%d, %q, %q, %d, %d, %s, %s) end",
     obj:getID(),
     screenInfo.material,
     screenInfo.origHtml,
     screenInfo.origW,
     screenInfo.origH,
-    carPlayActive and "true" or "false"
+    carPlayActive and "true" or "false",
+    refInfo and serialize(refInfo) or "nil"
   ))
   discoveredSent = true
 end
@@ -287,9 +320,7 @@ local function configure(hintMaterial, enabled, opts)
   if screenInfo then
     carPlayActive = enabled == true
     injectOverlay(carPlayActive)
-    if not discoveredSent then
-      notifyGeScreen()
-    end
+    notifyGeScreen()
   end
 end
 

@@ -737,6 +737,14 @@ namespace BeamCarPlayBridge
                     ChairPlayApiClient.ConfigureIntegrations(port, false, out setupResp);
                     Console.WriteLine("[Bridge] UDP setup_chairplay: " + setupResp);
                     break;
+
+                case "set_touch_swipe":
+                    uint tPort;
+                    lock (_state.StatusLock) { tPort = _state.ChairPlay.UiPort; }
+                    string tResp;
+                    ChairPlayApiClient.PostApi(tPort, "settings", "{\"changes\":{\"display.touch\":\"swipe\"}}", out tResp);
+                    Console.WriteLine("[Bridge] UDP set_touch_swipe: " + tResp);
+                    break;
             }
         }
 

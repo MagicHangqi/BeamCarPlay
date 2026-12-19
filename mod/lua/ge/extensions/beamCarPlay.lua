@@ -5,6 +5,9 @@
 
 local M = {}
 
+package.loaded["beamCarPlayTouch"] = nil
+local touch3d = require("beamCarPlayTouch")
+
 local BRIDGE_HOST = "127.0.0.1"
 local BRIDGE_UDP_PORT = 28766
 local BRIDGE_TCP_VIDEO_PORT = 28767
@@ -27,6 +30,8 @@ local vehTelemetry = {}
 
 local options = {
   enabled = true,
+  touch3d = true,
+  showTouchFrame = false,
   reverseCamera = true,
   damageEffects = true,
   ignitionSync = true,
@@ -199,12 +204,16 @@ local function pollFrameTcp(dt)
   end
 end
 
-local function initVehicleExtension(veh, hintMaterial)
+local function initVehicleExtension(veh, hintMaterial, forceReload)
   if not veh then return end
   local vid = veh:getID()
   local matArg = hintMaterial and string.format("%q", tostring(hintMaterial)) or "nil"
+  local loadStmt = forceReload
+    and "if extensions.beamCarPlayVeh then extensions.reload('beamCarPlayVeh') else extensions.load('beamCarPlayVeh') end"
+    or "extensions.load('beamCarPlayVeh')"
   local cmd = string.format(
-    "extensions.load('beamCarPlayVeh'); if extensions.beamCarPlayVeh then extensions.beamCarPlayVeh.configure(%s, %s, %s) end",
+    "%s; if extensions.beamCarPlayVeh then extensions.beamCarPlayVeh.configure(%s, %s, %s) end",
+    loadStmt,
     matArg,
     options.enabled and "true" or "false",
     serialize({
@@ -217,17 +226,21 @@ local function initVehicleExtension(veh, hintMaterial)
   activeVehId = vid
 end
 
-local function onVehicleScreenDiscovered(vehId, materialName, origHtml, origW, origH, active)
+local function onVehicleScreenDiscovered(vehId, materialName, origHtml, origW, origH, active, refInfo)
   if not vehId then return end
   vehicleScreens[vehId] = {
     material = materialName or "",
     origHtml = origHtml or "",
     origW = origW or 256,
     origH = origH or 128,
-    active = active == true
+    active = active == true,
+    hasTouchPreset = touch3d.hasPresetFor(materialName)
   }
-  log("I", "beamCarPlay", string.format("Vehicle %d screen discovered: %s (active=%s)",
-    vehId, tostring(materialName), tostring(active)))
+  if refInfo then
+    touch3d.setVehicleRefInfo(vehId, refInfo)
+  end
+  log("I", "beamCarPlay", string.format("Vehicle %d screen discovered: %s (active=%s, preset=%s)",
+    vehId, tostring(materialName), tostring(active), tostring(vehicleScreens[vehId].hasTouchPreset)))
   if lastFrameB64 and active == true then
     pushFrameToActiveDisplays(lastFrameB64)
   end
@@ -410,6 +423,29 @@ local function setupChairPlay()
   return true
 end
 
+local function enableSwipeTouch()
+  sendUdpTable({ type = "control", action = "set_touch_swipe" })
+  return true
+end
+
+local function nudgeTouchQuad(axis, delta)
+  local veh = getPlayerVeh()
+  if not veh then return false end
+  local scr = vehicleScreens[veh:getID()]
+  if not scr or not scr.material or scr.material == "" then return false end
+  touch3d.nudgeQuad(veh:getJBeamFilename() or "", scr.material, tostring(axis), tonumber(delta) or 0)
+  return true
+end
+
+local function resetTouchQuad()
+  local veh = getPlayerVeh()
+  if not veh then return false end
+  local scr = vehicleScreens[veh:getID()]
+  if not scr or not scr.material or scr.material == "" then return false end
+  touch3d.resetQuad(veh:getJBeamFilename() or "", scr.material)
+  return true
+end
+
 local function installUiNaviHook()
   if hookInstalled then return end
   if not extensions.isExtensionLoaded or not extensions.isExtensionLoaded("ui_uinavi") then
@@ -570,6 +606,24 @@ local function onUpdate(dtReal, dtSim, dtRaw)
   pollFrameTcp(dt)
   pollBridgeUdpReplies()
 
+  -- 1b. 3D Cockpit Touchscreen Raycast (runs every frame for crisp 60Hz drag & hover dot!)
+  local playerVehForTouch = getPlayerVeh()
+  local tScr = playerVehForTouch and vehicleScreens[playerVehForTouch:getID()] or nil
+  if playerVehForTouch and options.enabled and tScr and tScr.material and tScr.material ~= "" then
+    touch3d.update(playerVehForTouch, tScr.material, options, {
+      sendTouch = sendTouch,
+      sendWheel = sendWheel,
+      updateCursor = function(mat, u, v, vis, down)
+        playerVehForTouch:queueJSUITexture(mat, string.format(
+          "if(window.beamCarPlay&&window.beamCarPlay.setCursor){window.beamCarPlay.setCursor(%.4f,%.4f,%s,%s);}",
+          u, v, vis and "true" or "false", down and "true" or "false"
+        ))
+      end
+    })
+  else
+    touch3d.releaseTouch(sendTouch)
+  end
+
   sendAccum = sendAccum + dt
   uiPushAccum = uiPushAccum + dt
 
@@ -701,13 +755,14 @@ local function onExtensionLoaded()
   tcpRetryAccum = 10.0 -- connect immediately on first update
   local veh = getPlayerVeh()
   if veh then
-    initVehicleExtension(veh, nil)
+    initVehicleExtension(veh, nil, true)
   end
   setOptions({})
-  log("I", "beamCarPlay", "BeamCarPlay GE extension loaded (Lua TCP video mode)")
+  log("I", "beamCarPlay", "BeamCarPlay GE extension loaded (Lua TCP video + 3D Touch mode)")
 end
 
 local function onExtensionUnloaded()
+  touch3d.releaseTouch(sendTouch)
   if hookInstalled and extensions.ui_uinavi and origRequestVehicleDashboardMap then
     extensions.ui_uinavi.requestVehicleDashboardMap = origRequestVehicleDashboardMap
     hookInstalled = false
@@ -747,5 +802,8 @@ M.sendWheel = sendWheel
 M.sendTouch = sendTouch
 M.launchChairPlay = launchChairPlay
 M.setupChairPlay = setupChairPlay
+M.enableSwipeTouch = enableSwipeTouch
+M.nudgeTouchQuad = nudgeTouchQuad
+M.resetTouchQuad = resetTouchQuad
 
 return M
