@@ -1,0 +1,28 @@
+# Third-party ChairPlay binaries, personal Wi-Fi settings, and iPhone pairing keys
+# NEVER commit vendor/ (contains ChairPlay GPL binaries + your private settings.properties & pairings/)
+vendor/
+settings.properties
+window.properties
+input.properties
+input.*.properties
+pairings/
+screenshots/
+logs/
+
+# Upstream ChairPlay docs (GPL-3.0, linked in README instead of mirrored here)
+docs/bridge_layout.h
+docs/INTEGRATIONS.md
+
+# Build outputs & release archives
+bin/
+release/
+*.exe
+*.dll
+*.pdb
+*.zip
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

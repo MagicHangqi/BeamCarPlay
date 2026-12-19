@@ -1,0 +1,24 @@
+{
+  "domElement": "<beam-car-play></beam-car-play>",
+  "name": "BeamCarPlay",
+  "description": "真机 Apple CarPlay 车机触控面板与控制台（与 3D 车内中控屏实时同步）",
+  "types": [
+    "ui.apps.categories.vehicle_info",
+    "ui.apps.categories.utility"
+  ],
+  "css": {
+    "left": "24px",
+    "top": "84px",
+    "width": "520px",
+    "height": "350px",
+    "min-width": "340px",
+    "min-height": "230px"
+  },
+  "author": "Magic",
+  "version": "1.0",
+  "directive": "beamCarPlay",
+  "vue": true,
+  "category": "Dashboard",
+  "isAuxiliary": false,
+  "interactive": "required"
+}

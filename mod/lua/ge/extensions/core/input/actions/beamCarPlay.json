@@ -1,0 +1,117 @@
+{
+  "beamcarplay_toggle": {
+    "cat": "vehicle",
+    "order": 900,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.toggleCarPlayScreen() end",
+    "title": "BeamCarPlay: Toggle In-Car Screen",
+    "desc": "Switch the vehicle center display between Apple CarPlay and native navigation"
+  },
+  "beamcarplay_knob_left": {
+    "cat": "vehicle",
+    "order": 901,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendKnob(-1) end",
+    "title": "BeamCarPlay: Knob Left / Prev",
+    "desc": "Rotate CarPlay rotary knob counter-clockwise"
+  },
+  "beamcarplay_knob_right": {
+    "cat": "vehicle",
+    "order": 902,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendKnob(1) end",
+    "title": "BeamCarPlay: Knob Right / Next",
+    "desc": "Rotate CarPlay rotary knob clockwise"
+  },
+  "beamcarplay_select": {
+    "cat": "vehicle",
+    "order": 903,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('select', true) end",
+    "onUp": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('select', false) end",
+    "title": "BeamCarPlay: Select / Press Knob",
+    "desc": "Press and hold the CarPlay select knob"
+  },
+  "beamcarplay_back": {
+    "cat": "vehicle",
+    "order": 904,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('back', true) end",
+    "onUp": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('back', false) end",
+    "title": "BeamCarPlay: Back",
+    "desc": "Press CarPlay Back button"
+  },
+  "beamcarplay_home": {
+    "cat": "vehicle",
+    "order": 905,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('home', true) end",
+    "onUp": "if extensions.beamCarPlay then extensions.beamCarPlay.sendButton('home', false) end",
+    "title": "BeamCarPlay: Home",
+    "desc": "Press CarPlay Home / Dashboard button"
+  },
+  "beamcarplay_siri": {
+    "cat": "vehicle",
+    "order": 906,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.pulseButton('siri') end",
+    "title": "BeamCarPlay: Activate Siri",
+    "desc": "Trigger Siri voice assistant in CarPlay"
+  },
+  "beamcarplay_play_pause": {
+    "cat": "vehicle",
+    "order": 907,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.pulseButton('play_pause') end",
+    "title": "BeamCarPlay: Media Play / Pause",
+    "desc": "Toggle CarPlay audio playback"
+  },
+  "beamcarplay_prev_track": {
+    "cat": "vehicle",
+    "order": 908,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.pulseButton('previous') end",
+    "title": "BeamCarPlay: Previous Track",
+    "desc": "Skip to previous CarPlay media track"
+  },
+  "beamcarplay_next_track": {
+    "cat": "vehicle",
+    "order": 909,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.pulseButton('next') end",
+    "title": "BeamCarPlay: Next Track",
+    "desc": "Skip to next CarPlay media track"
+  },
+  "beamcarplay_vol_up": {
+    "cat": "vehicle",
+    "order": 910,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendVolume(1) end",
+    "title": "BeamCarPlay: Volume Up",
+    "desc": "Increase ChairPlay audio volume"
+  },
+  "beamcarplay_vol_down": {
+    "cat": "vehicle",
+    "order": 911,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendVolume(-1) end",
+    "title": "BeamCarPlay: Volume Down",
+    "desc": "Decrease ChairPlay audio volume"
+  },
+  "beamcarplay_zoom_in": {
+    "cat": "vehicle",
+    "order": 912,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendZoom(1) end",
+    "title": "BeamCarPlay: Map Zoom In",
+    "desc": "Zoom in on ChairPlay map"
+  },
+  "beamcarplay_zoom_out": {
+    "cat": "vehicle",
+    "order": 913,
+    "ctx": "tlua",
+    "onDown": "if extensions.beamCarPlay then extensions.beamCarPlay.sendZoom(-1) end",
+    "title": "BeamCarPlay: Map Zoom Out",
+    "desc": "Zoom out on ChairPlay map"
+  }
+}
