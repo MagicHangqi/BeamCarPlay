@@ -122,6 +122,15 @@ powershell -ExecutionPolicy Bypass -File .\deploy_mod.ps1
 
 ---
 
+## 🔧 延伸玩法：实体仪表盘 & 转速灯带（抛砖引玉）
+
+演示视频里和游戏联动的桌面实体奔驰仪表盘与 WS2812 转速灯带不包含在本仓库内，不过实现思路非常简单，提供上游入口供参考——**具体接线与固件细节都可以直接交给你的 AI Agent 一起商量完成**：
+
+- **实体汽车仪表盘**：参考上游开源项目 **[CarCluster (`r00li/CarCluster`)](https://github.com/r00li/CarCluster)**（ESP32 + MCP2515 CAN 总线，支持奔驰 W204/W221、宝马 E/F 系、大众 PQ/MQB 等），配合 BeamNG 内置的 **OutGauge UDP 协议**（在游戏 `Options › Other › OutGauge support` 开启）即可实时同步车速、转速、挡位、水温、油量与故障灯。
+- **WS2812 转速换挡灯带**：不需要 CAN 总线，直接监听 BeamNG 的 **OutGauge UDP** 拿到实时 `rpm` 字段发给单片机（ESP32 / Arduino + FastLED）即可，甚至可以和实体仪表共用同一块 ESP32。
+
+---
+
 ## 仓库目录结构
 
 ```text
@@ -156,6 +165,7 @@ BeamCarPlay/
 - **本仓库原创代码**：采用 **[MIT License](LICENSE)** 开源。仓库内所有受版本控制的文件均为独立编写，仅通过操作系统级 IPC 与外部独立运行的 ChairPlay 通信，**不包含任何第三方源码或二进制文件**。
 - **上游与生态致谢**：
   - **[ChairPlay](https://github.com/NumberOneBot/ChairPlay)**（by Oleksiy Strelets / `NumberOneBot`，**GPL-3.0**）：Windows 无线 CarPlay 接收端与公开的 [Integration API](https://github.com/NumberOneBot/ChairPlay/blob/main/docs/INTEGRATIONS.md)（`native/bridge/bridge_layout.h`）。若你将 ChairPlay 本体打包一并分发，请遵守 GPL-3.0 协议。
+  - **[CarCluster](https://github.com/r00li/CarCluster)**（by `r00li`）：ESP32 + CAN 实体汽车仪表盘驱动方案，视频中实体奔驰 W204 仪表联动的上游参考仓库。
   - **[DiPlay](https://github.com/shihabal3amri/DiPlay)**：开源 CarPlay 接收端先驱项目。
   - **BeamNG.drive**（BeamNG GmbH）：非官方社区 Mod，严格遵循 BeamNG Modding Guidelines。
 - **商标声明**：Apple CarPlay 为 Apple Inc. 注册商标；本项目与 Apple Inc.、BeamNG GmbH 及 ChairPlay 作者无官方隶属关系。

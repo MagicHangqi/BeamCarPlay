@@ -13,13 +13,18 @@ logs/
 docs/bridge_layout.h
 docs/INTEGRATIONS.md
 
-# Build outputs & release archives
+# Build outputs, local video recordings & release archives
 bin/
 release/
+video/
 *.exe
 *.dll
 *.pdb
 *.zip
+*.mp4
+*.mp3
+*.wav
+*.flac
 
 # Logs & OS artifacts
 *.log
